@@ -91,6 +91,7 @@
     sidebar: $('sidebar'),
     sidebarBackdrop: $('sidebar-backdrop'),
     btnToggleSidebar: $('btn-toggle-sidebar'),
+    btnHome: $('btn-home'),
     breadcrumbs: $('breadcrumbs'),
     saveStatus: $('save-status'),
     btnSync: $('btn-sync'),
@@ -193,7 +194,15 @@
       b.classList.toggle('active', b.getAttribute('data-mode') === mode);
     });
     if (mode === 'rich') {
-      els.preview.setAttribute('contenteditable', 'true');
+      if (activePageId) {
+        requestAnimationFrame(function () {
+          if (activeViewMode === 'rich' && activePageId) {
+            els.preview.setAttribute('contenteditable', 'true');
+          }
+        });
+      } else {
+        els.preview.removeAttribute('contenteditable');
+      }
       renderPreview();
     } else {
       els.preview.removeAttribute('contenteditable');
@@ -942,7 +951,13 @@
   function openPage(id) {
     var page = store.getPage(id);
     if (!page) {
+      if (activePageId && (saveTimer || syncFromRichTimer)) {
+        flushSave();
+      }
       activePageId = null;
+      localDirty = false;
+      els.preview.removeAttribute('contenteditable');
+      els.saveStatus.textContent = '';
       els.emptyState.classList.remove('hidden');
       els.pageView.classList.add('hidden');
       renderBreadcrumbs(null);
@@ -972,6 +987,13 @@
     renderPageTags(page);
     renderPreview();
     renderSidebar();
+    if (activeViewMode === 'rich') {
+      requestAnimationFrame(function () {
+        if (activeViewMode === 'rich' && activePageId === id) {
+          els.preview.setAttribute('contenteditable', 'true');
+        }
+      });
+    }
   }
 
   async function createPage(opts) {
@@ -987,9 +1009,15 @@
     if (activeTagFilter && !(page.tags || []).includes(activeTagFilter)) {
       activeTagFilter = null;
     }
+    // Always close the mobile drawer BEFORE opening/focusing so iOS never hooks the keyboard behind the sidebar
+    if (isNarrow()) {
+      setSidebarOpen(false);
+    }
     openPage(page.id);
-    els.pageTitle.focus();
-    els.pageTitle.select();
+    if (!isNarrow()) {
+      els.pageTitle.focus();
+      els.pageTitle.select();
+    }
   }
 
   function scheduleSave() {
@@ -1601,6 +1629,22 @@
     els.btnToggleSidebar.onclick = function () {
       setSidebarOpen(els.app.classList.contains('sidebar-collapsed'));
     };
+    if (els.btnHome) {
+      var goHome = function () {
+        if (isNarrow()) {
+          dismissKeyboard();
+          setSidebarOpen(false);
+        }
+        openPage(null);
+      };
+      els.btnHome.onclick = goHome;
+      els.btnHome.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          goHome();
+        }
+      });
+    }
     els.sidebarBackdrop.onclick = function () { setSidebarOpen(false); };
     els.btnTheme.onclick = toggleTheme;
     if (els.btnHideKb) {
@@ -2076,13 +2120,7 @@
 
       await store.loadAll();
       store.subscribeRemoteChanges(handleRemoteDataChange);
-
-      var pages = store.getPages();
-      if (pages.length > 0) {
-        openPage(pages[0].id);
-      } else {
-        renderSidebar();
-      }
+      openPage(null);
     } catch (err) {
       if (els.compatBanner) {
         els.compatBanner.textContent = 'Compendium failed to load: ' + (err && err.message ? err.message : String(err));
