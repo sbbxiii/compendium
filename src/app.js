@@ -2022,6 +2022,9 @@
         if (isNarrow()) dismissKeyboard();
       } else {
         els.app.style.height = '';
+        if (store) {
+          handleRemoteDataChange().catch(function () {});
+        }
       }
     });
     window.addEventListener('pageshow', function () {

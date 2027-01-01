@@ -206,8 +206,45 @@
       }
     }
 
+    function mergeIndexPayloads(localPayload, remotePayload) {
+      if (!remotePayload || typeof remotePayload !== 'object') return localPayload;
+      var mergedFolders = Object.assign({}, localPayload.folders || {});
+      var mergedPages = Object.assign({}, localPayload.pages || {});
+
+      var rFolders = remotePayload.folders && typeof remotePayload.folders === 'object' ? remotePayload.folders : {};
+      Object.keys(rFolders).forEach(function (id) {
+        if (!isSafeId(id)) return;
+        var r = rFolders[id];
+        if (!r || typeof r !== 'object') return;
+        mergedFolders[id] = pickWinner(mergedFolders[id], r);
+      });
+
+      var rPages = remotePayload.pages && typeof remotePayload.pages === 'object' ? remotePayload.pages : {};
+      Object.keys(rPages).forEach(function (id) {
+        if (!isSafeId(id)) return;
+        var r = rPages[id];
+        if (!r || typeof r !== 'object') return;
+        mergedPages[id] = pickWinner(mergedPages[id], r);
+      });
+
+      return {
+        version: 1,
+        updatedAt: Math.max(Date.now(), remotePayload.updatedAt || 0),
+        folders: mergedFolders,
+        pages: mergedPages,
+      };
+    }
+
     async function persistIndex() {
-      await persistKey(INDEX_KEY, buildIndexPayload());
+      // Read-merge-write the index so a second device never wipes another device's page/folder IDs via LWW.
+      var localPayload = buildIndexPayload();
+      var remoteRaw = null;
+      try {
+        remoteRaw = await adapter.loadSyncedData(INDEX_KEY);
+      } catch (_) {}
+      var remotePayload = safeParse(remoteRaw);
+      var merged = mergeIndexPayloads(localPayload, remotePayload);
+      await persistKey(INDEX_KEY, merged);
     }
 
     async function loadAll(options) {
@@ -268,6 +305,29 @@
           }
           state.pages[pid] = winner;
         }
+      }
+
+      // 5. Self-heal remote index if any active local/reconciled item is missing from it
+      //    (protects SP v18.9.1 devices from LWW index overwrites between laptop & phone).
+      var indexFolders = idx.folders && typeof idx.folders === 'object' ? idx.folders : {};
+      var indexPages = idx.pages && typeof idx.pages === 'object' ? idx.pages : {};
+      var needsIndexHeal = false;
+      Object.keys(state.folders).forEach(function (id) {
+        var f = state.folders[id];
+        if (f && !f.deleted && !Object.prototype.hasOwnProperty.call(indexFolders, id)) {
+          needsIndexHeal = true;
+        }
+      });
+      Object.keys(state.pages).forEach(function (id) {
+        var p = state.pages[id];
+        if (p && !p.deleted && !Object.prototype.hasOwnProperty.call(indexPages, id)) {
+          needsIndexHeal = true;
+        }
+      });
+      if (needsIndexHeal && !options.skipHeal) {
+        try {
+          await enqueueWrite(persistIndex);
+        } catch (_) {}
       }
 
       return {

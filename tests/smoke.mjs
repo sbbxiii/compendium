@@ -177,6 +177,44 @@ async function run() {
   const colonPage = await reloaded.savePage({ id: 'bad:key', title: 'Safe2' });
   assert.ok(!colonPage.id.includes(':'), 'colon ID rejected');
 
+  // 4. Regression: one-way sync / LWW index overwrite between laptop & phone (SP v18.9.1)
+  const syncMem = Store.createMemoryAdapter();
+  const laptop = Store.createWikiStore(syncMem);
+  const phoneAdapter = {
+    isMock: false,
+    hasListKeys: false,
+    hasTriggerSync: false,
+    persistDataSynced: syncMem.persistDataSynced,
+    loadSyncedData: syncMem.loadSyncedData,
+    listSyncedDataKeys: () => Promise.resolve([]),
+    triggerSync: () => Promise.resolve(),
+    registerChangedHook: () => {},
+  };
+  const phone = Store.createWikiStore(phoneAdapter);
+
+  // Laptop creates a page first
+  const lapPage = await laptop.savePage({ title: 'Laptop Note', content: 'from laptop' });
+  // Phone saves a page WITHOUT having loaded Laptop's page into memory first
+  const phPage = await phone.savePage({ title: 'Phone Note', content: 'from phone' });
+  // Read-merge-write persistIndex must preserve Laptop Note in the shared index!
+  const mergedIdx = JSON.parse(await syncMem.loadSyncedData('index'));
+  assert.ok(mergedIdx.pages[lapPage.id] && mergedIdx.pages[phPage.id], 'read-merge-write index keeps both laptop & phone pages');
+
+  // Simulate a stale raw index overwrite containing ONLY phone's page
+  await syncMem.persistDataSynced(JSON.stringify({
+    version: 1,
+    updatedAt: Date.now(),
+    folders: {},
+    pages: { [phPage.id]: mergedIdx.pages[phPage.id] },
+  }), 'index');
+  // Laptop loadAll() MUST self-heal the remote index so v18.9.1 phone discovers Laptop Note!
+  await laptop.loadAll();
+  await new Promise((r) => setTimeout(r, 20));
+  const healedPhone = Store.createWikiStore(phoneAdapter);
+  await healedPhone.loadAll();
+  assert.ok(healedPhone.getPage(lapPage.id), 'self-healed index restores laptop page visibility on v18.9.1 phone');
+  assert.ok(healedPhone.getPage(phPage.id), 'phone page still visible after index heal');
+
   console.log('ALL SMOKE TESTS PASSED ✓');
 }
 
