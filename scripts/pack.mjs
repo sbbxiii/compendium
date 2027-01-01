@@ -151,7 +151,7 @@ function buildManifest() {
   return {
     id: 'compendium',
     name: 'Compendium',
-    version: '2.2.2',
+    version: '2.2.3',
     description: 'Notes, docs, and wiki, all in one synced space.',
     manifestVersion: 1,
     minSupVersion: '18.9.1',
