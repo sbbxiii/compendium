@@ -96,6 +96,7 @@
     btnSync: $('btn-sync'),
     btnExport: $('btn-export'),
     btnTheme: $('btn-theme'),
+    btnHideKb: $('btn-hide-kb'),
     searchInput: $('search-input'),
     btnClearSearch: $('btn-clear-search'),
     btnNewPage: $('btn-new-page'),
@@ -219,6 +220,10 @@
   }
 
   function showModal(opts) {
+    // On mobile, dismiss the soft keyboard so modals stay centered & never trigger iOS black-frame bugs
+    if (isNarrow() && document.activeElement && typeof document.activeElement.blur === 'function') {
+      document.activeElement.blur();
+    }
     els.modalTitle.textContent = opts.title || '';
     els.modalBody.innerHTML = '';
     els.modalFooter.innerHTML = '';
@@ -1001,15 +1006,20 @@
         }
         var firstCell = tableWrap.querySelector('th,td');
         if (firstCell) {
-          // Defer focus until after the modal overlay finishes hiding
+          // Defer focus until after the modal overlay finishes hiding.
+          // On narrow/iOS screens, collapse instead of selectNodeContents to avoid WKWebView iframe blanking.
           setTimeout(function () {
             els.preview.focus();
             var sel = window.getSelection();
             var range = document.createRange();
             range.selectNodeContents(firstCell);
+            if (isNarrow()) range.collapse(false);
             sel.removeAllRanges();
             sel.addRange(range);
-          }, 0);
+            if (isNarrow() && typeof tableWrap.scrollIntoView === 'function') {
+              tableWrap.scrollIntoView({ block: 'nearest' });
+            }
+          }, 40);
         }
         syncRichToMarkdown();
       }
@@ -1447,6 +1457,17 @@
     };
     els.sidebarBackdrop.onclick = function () { setSidebarOpen(false); };
     els.btnTheme.onclick = toggleTheme;
+    if (els.btnHideKb) {
+      els.btnHideKb.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      els.btnHideKb.onclick = function () {
+        flushSave();
+        if (document.activeElement && typeof document.activeElement.blur === 'function') {
+          document.activeElement.blur();
+        }
+        var sel = window.getSelection();
+        if (sel && sel.removeAllRanges) sel.removeAllRanges();
+      };
+    }
     els.btnExport.onclick = openExportImportModal;
     els.btnExportPage.onclick = exportCurrentPage;
     els.btnTemplates.onclick = openTemplatesModal;
@@ -1768,6 +1789,22 @@
     window.addEventListener('resize', function () {
       if (!isNarrow()) els.sidebarBackdrop.classList.add('hidden');
     });
+    // Track iOS WKWebView visualViewport so software keyboard never clips content or leaves unscrollable black space
+    if (window.visualViewport) {
+      var syncViewport = function () {
+        if (!isNarrow()) {
+          els.app.style.height = '';
+          return;
+        }
+        var vh = Math.round(window.visualViewport.height);
+        if (vh > 180) {
+          els.app.style.height = vh + 'px';
+        }
+        if (window.scrollY !== 0) window.scrollTo(0, 0);
+      };
+      window.visualViewport.addEventListener('resize', syncViewport);
+      window.visualViewport.addEventListener('scroll', syncViewport);
+    }
     window.addEventListener('beforeunload', function () {
       if (syncFromRichTimer || saveTimer) flushSave();
     });

@@ -6,8 +6,8 @@ A standalone, zero-dependency Docs & Wiki plugin for [Super Productivity](https:
 
 ![Compendium Dark Theme](assets/rich-dark.png)
 
-- **Plugin ID:** `compendium` · **Version:** `2.2.1`
-- **Package:** [`dist/compendium.zip`](https://github.com/sbbxiii/compendium/releases/tag/v2.2.1) (`93,781` bytes; bundled `index.html` = `89.10 KB`, under SP's `100 KB` limit)
+- **Plugin ID:** `compendium` · **Version:** `2.2.2`
+- **Package:** [`dist/compendium.zip`](https://github.com/sbbxiii/compendium/releases/tag/v2.2.2) (`95,670` bytes; bundled `index.html` = `90.95 KB`, under SP's `100 KB` limit)
 - **Zero tasks required**, zero external servers, zero network permissions (`permissions: []`, `dataSharing: []`).
 - **Syncs natively** across every Super Productivity device via `persistDataSynced()` / `loadSyncedData()` / `PERSISTED_DATA_CHANGED`.
 
@@ -19,7 +19,7 @@ A standalone, zero-dependency Docs & Wiki plugin for [Super Productivity](https:
 
 ## Install
 
-1. Download `compendium.zip` from the [**v2.2.1 release**](https://github.com/sbbxiii/compendium/releases/tag/v2.2.1) (or use `dist/compendium.zip`).
+1. Download `compendium.zip` from the [**v2.2.2 release**](https://github.com/sbbxiii/compendium/releases/tag/v2.2.2) (or use `dist/compendium.zip`).
 2. Open **Settings → Plugins → Community → Install from file**.
 3. Select `compendium.zip`.
 4. Repeat on each device you want to view or edit your wiki on (your pages sync automatically).
