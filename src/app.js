@@ -220,10 +220,29 @@
     } catch (_) {}
   }
 
+  function dismissKeyboard() {
+    flushSave();
+    var ae = document.activeElement;
+    if (ae && typeof ae.blur === 'function') ae.blur();
+    if (els.preview && typeof els.preview.blur === 'function') els.preview.blur();
+    if (els.editor && typeof els.editor.blur === 'function') els.editor.blur();
+    if (els.pageTitle && typeof els.pageTitle.blur === 'function') els.pageTitle.blur();
+    // Force iOS WKWebView to detach a hooked keyboard from contenteditable
+    if (isNarrow() && activeViewMode === 'rich' && els.preview && els.preview.getAttribute('contenteditable') === 'true') {
+      els.preview.setAttribute('contenteditable', 'false');
+      setTimeout(function () {
+        if (activeViewMode === 'rich' && els.preview) els.preview.setAttribute('contenteditable', 'true');
+      }, 60);
+    }
+    var sel = window.getSelection();
+    if (sel && sel.removeAllRanges) sel.removeAllRanges();
+    if (els.app) els.app.style.height = '';
+  }
+
   function showModal(opts) {
     // On mobile, dismiss the soft keyboard so modals stay centered & never trigger iOS black-frame bugs
-    if (isNarrow() && document.activeElement && typeof document.activeElement.blur === 'function') {
-      document.activeElement.blur();
+    if (isNarrow()) {
+      dismissKeyboard();
     }
     els.modalTitle.textContent = opts.title || '';
     els.modalBody.innerHTML = '';
@@ -1585,15 +1604,7 @@
     els.sidebarBackdrop.onclick = function () { setSidebarOpen(false); };
     els.btnTheme.onclick = toggleTheme;
     if (els.btnHideKb) {
-      els.btnHideKb.addEventListener('mousedown', function (e) { e.preventDefault(); });
-      els.btnHideKb.onclick = function () {
-        flushSave();
-        if (document.activeElement && typeof document.activeElement.blur === 'function') {
-          document.activeElement.blur();
-        }
-        var sel = window.getSelection();
-        if (sel && sel.removeAllRanges) sel.removeAllRanges();
-      };
+      els.btnHideKb.onclick = dismissKeyboard;
     }
     els.btnExport.onclick = openExportImportModal;
     els.btnExportPage.onclick = exportCurrentPage;
@@ -1974,22 +1985,48 @@
     window.addEventListener('resize', function () {
       if (!isNarrow()) els.sidebarBackdrop.classList.add('hidden');
     });
-    // Track iOS WKWebView visualViewport so software keyboard never clips content or leaves unscrollable black space
+    // Safe iOS WKWebView viewport handling: never fight scroll or lock app height shrunk.
     if (window.visualViewport) {
+      var vpRaf = null;
       var syncViewport = function () {
-        if (!isNarrow()) {
-          els.app.style.height = '';
-          return;
-        }
-        var vh = Math.round(window.visualViewport.height);
-        if (vh > 180) {
-          els.app.style.height = vh + 'px';
-        }
-        if (window.scrollY !== 0) window.scrollTo(0, 0);
+        if (vpRaf) cancelAnimationFrame(vpRaf);
+        vpRaf = requestAnimationFrame(function () {
+          vpRaf = null;
+          if (!isNarrow()) {
+            els.app.style.height = '';
+            return;
+          }
+          var vh = Math.round(window.visualViewport.height);
+          var ih = window.innerHeight || vh;
+          // Only shrink while software keyboard is genuinely open; always reset when closed.
+          if (vh > 180 && vh < ih - 80) {
+            els.app.style.height = vh + 'px';
+          } else {
+            els.app.style.height = '';
+          }
+        });
       };
       window.visualViewport.addEventListener('resize', syncViewport);
-      window.visualViewport.addEventListener('scroll', syncViewport);
     }
+    document.addEventListener('focusout', function () {
+      if (!isNarrow()) return;
+      setTimeout(function () {
+        var ae = document.activeElement;
+        var stillEditing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
+        if (!stillEditing) els.app.style.height = '';
+      }, 150);
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        if (syncFromRichTimer || saveTimer) flushSave();
+        if (isNarrow()) dismissKeyboard();
+      } else {
+        els.app.style.height = '';
+      }
+    });
+    window.addEventListener('pageshow', function () {
+      els.app.style.height = '';
+    });
     window.addEventListener('beforeunload', function () {
       if (syncFromRichTimer || saveTimer) flushSave();
     });
@@ -2005,42 +2042,50 @@
   }
 
   async function init() {
-    applySavedTheme();
-    bindEvents();
+    try {
+      applySavedTheme();
+      bindEvents();
 
-    if (isNarrow()) {
-      setSidebarOpen(false);
-    }
-    setViewMode('rich');
+      if (isNarrow()) {
+        setSidebarOpen(false);
+      }
+      setViewMode('rich');
 
-    // Super Productivity injects window.PluginAPI asynchronously into iframes.
-    // Wait for it before falling back to in-memory preview storage!
-    els.syncModeLabel.textContent = 'Connecting…';
-    var pluginApi = await waitForPluginAPI(6000);
-    adapter = StoreMod.createPluginAdapter(pluginApi);
-    store = StoreMod.createWikiStore(adapter);
+      // Super Productivity injects window.PluginAPI asynchronously into iframes.
+      // Wait for it before falling back to in-memory preview storage!
+      els.syncModeLabel.textContent = 'Connecting…';
+      var pluginApi = await waitForPluginAPI(6000);
+      adapter = StoreMod.createPluginAdapter(pluginApi);
+      store = StoreMod.createWikiStore(adapter);
 
-    // Compatibility & mode badges
-    if (adapter.isMock) {
-      els.compatBanner.textContent = 'Preview mode: running outside Super Productivity (using temporary in-memory storage).';
-      els.compatBanner.classList.remove('hidden');
-      els.syncModeLabel.textContent = 'Preview';
-    } else if (!adapter.hasListKeys) {
-      els.compatBanner.classList.add('hidden');
-      els.syncModeLabel.textContent = 'Synced';
-    } else {
-      els.compatBanner.classList.add('hidden');
-      els.syncModeLabel.textContent = 'Synced';
-    }
+      // Compatibility & mode badges
+      if (adapter.isMock) {
+        els.compatBanner.textContent = 'Preview mode: running outside Super Productivity (using temporary in-memory storage).';
+        els.compatBanner.classList.remove('hidden');
+        els.syncModeLabel.textContent = 'Preview';
+      } else if (!adapter.hasListKeys) {
+        els.compatBanner.classList.add('hidden');
+        els.syncModeLabel.textContent = 'Synced';
+      } else {
+        els.compatBanner.classList.add('hidden');
+        els.syncModeLabel.textContent = 'Synced';
+      }
 
-    await store.loadAll();
-    store.subscribeRemoteChanges(handleRemoteDataChange);
+      await store.loadAll();
+      store.subscribeRemoteChanges(handleRemoteDataChange);
 
-    var pages = store.getPages();
-    if (pages.length > 0) {
-      openPage(pages[0].id);
-    } else {
-      renderSidebar();
+      var pages = store.getPages();
+      if (pages.length > 0) {
+        openPage(pages[0].id);
+      } else {
+        renderSidebar();
+      }
+    } catch (err) {
+      if (els.compatBanner) {
+        els.compatBanner.textContent = 'Compendium failed to load: ' + (err && err.message ? err.message : String(err));
+        els.compatBanner.classList.remove('hidden');
+      }
+      if (els.syncModeLabel) els.syncModeLabel.textContent = 'Error';
     }
   }
 
