@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Compendium</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app" data-view="rich">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="btn-toggle-sidebar" class="icon-btn" title="Toggle sidebar" aria-label="Toggle sidebar">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="brand">
+          <svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor"><path d="M5 10.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5m0-2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m0-2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m0-2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5"/><path d="M3 0h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-1h1v1a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v1H1V2a2 2 0 0 1 2-2"/><path d="M1 5v-.5a.5.5 0 0 1 1 0V5h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1zm0 3v-.5a.5.5 0 0 1 1 0V8h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1zm0 3v-.5a.5.5 0 0 1 1 0v.5h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1z"/></svg>
+          <span class="brand-name">Compendium</span>
+        </div>
+        <div id="breadcrumbs" class="breadcrumbs"></div>
+      </div>
+
+      <div class="topbar-right">
+        <span id="save-status" class="save-status" title="Save status"></span>
+        <button id="btn-sync" class="btn btn-ghost" title="Sync now">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          <span class="hide-narrow">Sync</span>
+        </button>
+        <button id="btn-export" class="btn btn-ghost" title="Export / Import">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span class="hide-narrow">Export</span>
+        </button>
+        <button id="btn-theme" class="icon-btn" title="Toggle light/dark theme" aria-label="Toggle theme">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Optional capability notice banner (e.g., older SP version notes) -->
+    <div id="compat-banner" class="banner banner-info hidden"></div>
+
+    <!-- Main Layout -->
+    <div class="workspace">
+      <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+      <!-- Sidebar Tree -->
+      <aside id="sidebar" class="sidebar">
+        <div class="sidebar-search">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="search-input" type="search" placeholder="Search pages & #tags…" autocomplete="off" />
+          <button id="btn-clear-search" class="icon-btn-sm hidden" title="Clear search">×</button>
+        </div>
+
+        <div class="sidebar-actions">
+          <button id="btn-new-page" class="btn btn-primary btn-sm">+ Page</button>
+          <button id="btn-new-folder" class="btn btn-ghost btn-sm">+ Folder</button>
+          <button id="btn-templates" class="icon-btn-sm" title="New from template">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+          </button>
+        </div>
+
+        <!-- Tag Filter Chips -->
+        <div id="tag-filters" class="tag-filters hidden"></div>
+
+        <!-- Search Results (shown when searching) -->
+        <div id="search-results" class="tree-scroll hidden"></div>
+
+        <!-- Pinned + Folder/Page Tree -->
+        <div id="tree-container" class="tree-scroll">
+          <div id="pinned-section" class="tree-section hidden">
+            <div class="tree-section-label">PINNED</div>
+            <div id="pinned-list"></div>
+          </div>
+          <div id="root-dropzone" class="tree-section">
+            <div class="tree-section-label">PAGES</div>
+            <div id="tree-root"></div>
+          </div>
+        </div>
+
+        <div class="sidebar-footer">
+          <span id="stats-label">0 pages</span>
+          <span id="sync-mode-label" class="pill-muted"></span>
+        </div>
+      </aside>
+
+      <!-- Main Editor / Preview Area -->
+      <main id="main" class="main">
+        <!-- Empty State -->
+        <div class="empty-state" id="empty-state">
+          <div class="empty-card">
+            <div class="empty-emblem">
+              <svg viewBox="0 0 16 16" width="32" height="32" fill="currentColor"><path d="M5 10.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5m0-2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m0-2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m0-2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5"/><path d="M3 0h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-1h1v1a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v1H1V2a2 2 0 0 1 2-2"/><path d="M1 5v-.5a.5.5 0 0 1 1 0V5h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1zm0 3v-.5a.5.5 0 0 1 1 0V8h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1zm0 3v-.5a.5.5 0 0 1 1 0v.5h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1z"/></svg>
+            </div>
+            <h2>Compendium</h2>
+            <p>Notes, docs, and wiki, all in one synced space.</p>
+            <div class="empty-actions">
+              <button id="btn-empty-new-page" class="btn btn-primary">New Page</button>
+              <button id="btn-empty-template" class="btn btn-soft">Templates</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Page Workspace -->
+        <div id="page-view" class="page-view hidden">
+          <!-- Conflict Banner -->
+          <div id="conflict-banner" class="banner banner-warn hidden">
+            <span>This page was updated on another device while you were editing.</span>
+            <div class="banner-actions">
+              <button id="btn-conflict-keep" class="btn btn-sm btn-ghost">Keep my draft</button>
+              <button id="btn-conflict-load" class="btn btn-sm btn-primary">Load remote</button>
+            </div>
+          </div>
+
+          <!-- Page Header -->
+          <div class="page-header">
+            <input id="page-title" class="page-title-input" type="text" placeholder="Untitled page" />
+            <div class="page-meta-actions">
+              <button id="btn-pin-page" class="icon-btn" title="Pin page" aria-label="Pin page">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+              </button>
+              <button id="btn-move-page" class="icon-btn" title="Move to folder" aria-label="Move to folder">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              </button>
+              <button id="btn-export-page" class="icon-btn" title="Download page as .md" aria-label="Export page">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              </button>
+              <button id="btn-delete-page" class="icon-btn icon-btn-danger" title="Delete page" aria-label="Delete page">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Tag Strip -->
+          <div id="page-tags-bar" class="page-tags-bar"></div>
+
+          <!-- Toolbar -->
+          <div class="editor-toolbar">
+            <div class="toolbar-group">
+              <button class="tb-btn" data-md="h2" title="Heading">H</button>
+              <button class="tb-btn" data-md="bold" title="Bold (Cmd/Ctrl+B)"><strong>B</strong></button>
+              <button class="tb-btn" data-md="italic" title="Italic (Cmd/Ctrl+I)"><em>I</em></button>
+              <button class="tb-btn" data-md="strike" title="Strikethrough"><s>S</s></button>
+              <button class="tb-btn" data-md="code" title="Inline code"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></button>
+              <span class="tb-sep"></span>
+              <button class="tb-btn" data-md="ul" title="Bullet list"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg></button>
+              <button class="tb-btn" data-md="ol" title="Numbered list"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="10" y1="6" x2="20" y2="6"/><line x1="10" y1="12" x2="20" y2="12"/><line x1="10" y1="18" x2="20" y2="18"/><path d="M4 6h1v4M4 10h2"/></svg></button>
+              <button class="tb-btn" data-md="check" title="Checklist"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><polyline points="8 12 11 15 16 9"/></svg></button>
+              <button class="tb-btn" data-md="quote" title="Quote"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="5" x2="6" y2="19"/><line x1="11" y1="8" x2="20" y2="8"/><line x1="11" y1="12" x2="18" y2="12"/><line x1="11" y1="16" x2="15" y2="16"/></svg></button>
+              <button class="tb-btn" data-md="link" title="Link"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button>
+              <button class="tb-btn" data-md="wikilink" title="Wiki link [[...]]">[[ ]]</button>
+              <button class="tb-btn" data-md="codeblock" title="Code block">{ }</button>
+              <button class="tb-btn" data-md="table" title="Insert table"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="12" y1="3" x2="12" y2="21"/></svg></button>
+            </div>
+            <div class="mode-switch" role="tablist">
+              <button class="mode-btn active" data-mode="rich" role="tab">Rich</button>
+              <button class="mode-btn" data-mode="split" role="tab">Split</button>
+              <button class="mode-btn" data-mode="edit" role="tab">Markdown</button>
+            </div>
+          </div>
+
+          <!-- Split Panes -->
+          <div class="panes">
+            <div class="pane pane-editor">
+              <textarea id="editor" spellcheck="true" placeholder="Write Markdown here… Type / for blocks or [[ to link another page."></textarea>
+              <!-- Autocomplete popup (for / slash menu and [[ wiki links) -->
+              <div id="autocomplete-popup" class="autocomplete-popup hidden"></div>
+            </div>
+            <div class="pane pane-preview">
+              <article id="preview" class="markdown-body"></article>
+              <section id="backlinks-panel" class="backlinks-panel hidden">
+                <h3>Linked from</h3>
+                <div id="backlinks-list" class="backlinks-list"></div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal Overlay -->
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div id="modal-box" class="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-title">Modal</h3>
+        <button id="modal-close" class="icon-btn-sm" aria-label="Close">×</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+      <div id="modal-footer" class="modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- Hidden File Input for Imports -->
+  <input id="import-file-input" type="file" multiple accept=".md,.markdown,.txt,.zip" class="hidden" />
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="markdown.js"></script>
+  <script src="zip.js"></script>
+  <script src="store.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
