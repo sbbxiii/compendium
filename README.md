@@ -4,8 +4,8 @@
 
 A standalone, zero-dependency Docs & Wiki plugin for [Super Productivity](https://super-productivity.com).
 
-- **Plugin ID:** `compendium` · **Version:** `2.2.0`
-- **Package:** `dist/compendium.zip` (`92,706` bytes; bundled `index.html` = `88.05 KB`, under SP's `100 KB` limit)
+- **Plugin ID:** `compendium` · **Version:** `2.2.1`
+- **Package:** `dist/compendium.zip` (`93,781` bytes; bundled `index.html` = `89.10 KB`, under SP's `100 KB` limit)
 - **Zero tasks required**, zero external servers, zero network permissions (`permissions: []`, `dataSharing: []`).
 - **Syncs natively** across every Super Productivity device via `persistDataSynced()` / `loadSyncedData()` / `PERSISTED_DATA_CHANGED`.
 

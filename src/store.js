@@ -7,6 +7,13 @@
   var PAGE_PREFIX = 'page:';
   var RECYCLE_AFTER_MS = 24 * 60 * 60 * 1000; // 24h multi-device sync safety window before reusing a deleted slot
 
+  function isSafeId(id) {
+    if (typeof id !== 'string' || !id || id.length > 128) return false;
+    if (id === '__proto__' || id === 'constructor' || id === 'prototype') return false;
+    if (id.indexOf(':') !== -1 || id.indexOf('\0') !== -1) return false;
+    return true;
+  }
+
   function minimalTombstone(id, ts) {
     return {
       id: id,
@@ -236,7 +243,7 @@
         var rawF = await adapter.loadSyncedData(FOLDER_PREFIX + fid);
         var idxF = idx.folders && idx.folders[fid] ? idx.folders[fid] : null;
         var recF = pickWinner(safeParse(rawF), idxF && idxF.deleted ? idxF : null) || idxF;
-        if (recF && recF.id) {
+        if (recF && isSafeId(recF.id) && isSafeId(fid)) {
           state.folders[fid] = pickWinner(state.folders[fid], recF);
         }
       }
@@ -253,7 +260,7 @@
         } else if (!recP && idxP) {
           recP = Object.assign({ content: '' }, idxP);
         }
-        if (recP && recP.id) {
+        if (recP && isSafeId(recP.id) && isSafeId(pid)) {
           var prev = state.pages[pid];
           var winner = pickWinner(prev, recP);
           if (!prev || latestTimestamp(winner) > latestTimestamp(prev) || winner.content !== prev.content || winner.title !== prev.title || !!winner.deleted !== !!prev.deleted) {
@@ -304,7 +311,7 @@
     async function saveFolder(folder, options) {
       options = options || {};
       var now = Date.now();
-      var id = folder.id || findRecyclableSlot(state.folders, now, options.recycleAgeMs) || genId('f');
+      var id = isSafeId(folder.id) ? folder.id : (findRecyclableSlot(state.folders, now, options.recycleAgeMs) || genId('f'));
       var prev = state.folders[id];
       var existing = prev && !prev.deleted ? prev : {};
       var rec = {
@@ -385,7 +392,7 @@
     async function savePage(page, options) {
       options = options || {};
       var now = typeof page.updatedAt === 'number' && options.preserveTimestamp ? page.updatedAt : Date.now();
-      var id = page.id || findRecyclableSlot(state.pages, now, options.recycleAgeMs) || genId('p');
+      var id = isSafeId(page.id) ? page.id : (findRecyclableSlot(state.pages, now, options.recycleAgeMs) || genId('p'));
       var prev = state.pages[id];
       var existing = prev && !prev.deleted ? prev : {};
       var rec = {

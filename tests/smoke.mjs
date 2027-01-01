@@ -76,6 +76,10 @@ async function run() {
   assert.ok(extracted[0].text.includes('árvíztűrő tükörfúrógép'), 'UTF-8 preserved in ZIP');
   assert.equal(extracted[1].text, 'Root content');
   await assert.rejects(() => ZIP.readZip(zipBytes.slice(0, 20)), /Invalid ZIP/, 'truncated ZIP rejected cleanly');
+  const slipZip = ZIP.createZip([{ name: '../../etc/passwd', data: 'nope' }]);
+  await assert.rejects(() => ZIP.readZip(slipZip), /Unsafe path/, 'Zip Slip traversal rejected');
+  assert.equal(MD.sanitizeUrl('data:image/svg+xml;base64,PHN2Zz4=', true), '', 'data:image/svg+xml blocked');
+  assert.equal(MD.sanitizeUrl('data:image/png;base64,iVBOR', true), 'data:image/png;base64,iVBOR', 'safe png data URI allowed');
 
   // 3. Store hybrid sync tests (index + per-key + LWW + tombstones + v21 reconciliation)
   const mem = Store.createMemoryAdapter();
@@ -166,6 +170,12 @@ async function run() {
   await reloaded.loadAll();
   const compactRes = await reloaded.compactStorage();
   assert.ok(compactRes.compacted >= 1 && compactRes.reclaimedBytes > 400, 'compactStorage reclaimed legacy tombstone bloat');
+
+  // Security: prototype pollution & reserved ':' IDs are rejected/replaced safely
+  const safePage = await reloaded.savePage({ id: '__proto__', title: 'Safe' });
+  assert.notEqual(safePage.id, '__proto__', '__proto__ ID rejected');
+  const colonPage = await reloaded.savePage({ id: 'bad:key', title: 'Safe2' });
+  assert.ok(!colonPage.id.includes(':'), 'colon ID rejected');
 
   console.log('ALL SMOKE TESTS PASSED ✓');
 }

@@ -1278,7 +1278,10 @@
   }
 
   function safeFilename(name) {
-    return String(name || 'untitled').replace(/[\\/:*?"<>|]/g, '-').trim() || 'untitled';
+    return String(name || 'untitled')
+      .replace(/[\x00-\x1f\\/:*?"<>|]/g, '-')
+      .replace(/^\.+/, '')
+      .trim() || 'untitled';
   }
 
   function exportCurrentPage() {

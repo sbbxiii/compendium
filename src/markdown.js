@@ -18,7 +18,7 @@
     // Allow relative anchors & paths
     if (trimmed.startsWith('#') || trimmed.startsWith('/')) return trimmed;
     if (/^(https?:|mailto:)/i.test(trimmed)) return trimmed;
-    if (allowDataImage && /^data:image\/(png|jpeg|jpg|gif|webp|svg\+xml);base64,/i.test(trimmed)) {
+    if (allowDataImage && /^data:image\/(png|jpeg|jpg|gif|webp);base64,/i.test(trimmed)) {
       return trimmed;
     }
     return '';

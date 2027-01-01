@@ -121,17 +121,45 @@
     return out;
   }
 
-  async function inflateRaw(bytes) {
+  var MAX_ENTRY_BYTES = 10 * 1024 * 1024;  // 10 MB per extracted file (ZIP bomb guard)
+  var MAX_TOTAL_BYTES = 50 * 1024 * 1024;  // 50 MB total extracted archive (ZIP bomb guard)
+  var MAX_ZIP_ENTRIES = 10000;
+
+  function isUnsafeZipPath(name) {
+    if (!name || name.indexOf('\0') !== -1) return true;
+    if (name.startsWith('/') || name.startsWith('\\') || /^[a-zA-Z]:/.test(name)) return true;
+    return name.split(/[\\/]/).some(function (seg) { return seg === '..'; });
+  }
+
+  async function inflateRaw(bytes, maxBytes) {
     if (typeof DecompressionStream === 'undefined') {
       throw new Error('This browser cannot decompress deflated ZIP entries. Please import an uncompressed ZIP or .md files.');
     }
+    var limit = maxBytes || MAX_ENTRY_BYTES;
     var ds = new DecompressionStream('deflate-raw');
     var writer = ds.writable.getWriter();
     writer.write(bytes);
     writer.close();
-    var resp = new Response(ds.readable);
-    var buf = await resp.arrayBuffer();
-    return new Uint8Array(buf);
+    var reader = ds.readable.getReader();
+    var chunks = [];
+    var total = 0;
+    while (true) {
+      var step = await reader.read();
+      if (step.done) break;
+      total += step.value.length;
+      if (total > limit) {
+        try { await reader.cancel(); } catch (_) {}
+        throw new Error('ZIP entry exceeds safe size limit (possible decompression bomb).');
+      }
+      chunks.push(step.value);
+    }
+    var out = new Uint8Array(total);
+    var pos = 0;
+    for (var i = 0; i < chunks.length; i++) {
+      out.set(chunks[i], pos);
+      pos += chunks[i].length;
+    }
+    return out;
   }
 
   /**
@@ -154,15 +182,20 @@
     if (eocdOffset === -1) throw new Error('Invalid ZIP file: central directory not found.');
 
     var totalEntries = view.getUint16(eocdOffset + 10, true);
+    if (totalEntries > MAX_ZIP_ENTRIES) {
+      throw new Error('ZIP archive contains too many entries (' + totalEntries + ').');
+    }
     var cdOffset = view.getUint32(eocdOffset + 16, true);
     var pos = cdOffset;
     var results = [];
+    var totalExtracted = 0;
 
     for (var idx = 0; idx < totalEntries; idx++) {
       if (pos + 46 > bytes.length) throw new Error('Invalid ZIP file: truncated central directory.');
       if (view.getUint32(pos, true) !== 0x02014b50) break;
       var method = view.getUint16(pos + 10, true);
       var compSize = view.getUint32(pos + 20, true);
+      var uncompSize = view.getUint32(pos + 24, true);
       var nameLen = view.getUint16(pos + 28, true);
       var extraLen = view.getUint16(pos + 30, true);
       var commentLen = view.getUint16(pos + 32, true);
@@ -172,6 +205,12 @@
       pos += 46 + nameLen + extraLen + commentLen;
 
       if (name.endsWith('/') || name.startsWith('__MACOSX/') || name.split('/').pop().startsWith('._')) continue;
+      if (isUnsafeZipPath(name)) {
+        throw new Error('Unsafe path rejected in ZIP archive: ' + name);
+      }
+      if (uncompSize > MAX_ENTRY_BYTES) {
+        throw new Error('ZIP entry exceeds 10 MB limit: ' + name);
+      }
 
       if (localOffset + 30 > bytes.length || view.getUint32(localOffset, true) !== 0x04034b50) continue;
       var lhNameLen = view.getUint16(localOffset + 26, true);
@@ -182,11 +221,17 @@
 
       var dataBytes;
       if (method === 0) {
+        if (compBytes.length > MAX_ENTRY_BYTES) throw new Error('ZIP entry exceeds 10 MB limit: ' + name);
         dataBytes = compBytes.slice();
       } else if (method === 8) {
-        dataBytes = await inflateRaw(compBytes);
+        dataBytes = await inflateRaw(compBytes, Math.min(MAX_ENTRY_BYTES, MAX_TOTAL_BYTES - totalExtracted));
       } else {
         throw new Error('Unsupported ZIP compression method (' + method + ') for ' + name);
+      }
+
+      totalExtracted += dataBytes.length;
+      if (totalExtracted > MAX_TOTAL_BYTES) {
+        throw new Error('ZIP archive exceeds 50 MB total extracted size limit.');
       }
 
       results.push({
